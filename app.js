@@ -15,6 +15,9 @@
 })();
 
 function esc(v){return String(v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+/* 自作絵文字: 文中の :名前: を assets/emoji/名前.png に置き換える(data.js の CONFIG.emoji に名前を並べる) */
+function emo(h){var L=(window.CONFIG&&CONFIG.emoji)||[];if(!L.length)return h;
+  return h.replace(/:([A-Za-z0-9_-]+):/g,function(m,k){return L.indexOf(k)>-1?'<img class="emo" src="assets/emoji/'+k+'.png" alt=":'+k+':">':m})}
 function toast(m){var e=document.getElementById('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
 
 /* 管理画面で更新済みの項目は SAMPLE の印を外す / プロフィール文 */
@@ -22,12 +25,12 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
   var live=window.ENU_LIVE||{};
   [].slice.call(document.querySelectorAll('.badge[data-k]')).forEach(function(b){if(live[b.dataset.k])b.style.display='none'});
   var pf=DATA.profile&&DATA.profile.text;
-  if(pf){var el=document.getElementById('pfText');el.className='pftext';el.removeAttribute('style');el.innerHTML=esc(pf).replace(/\n/g,'<br>')}
+  if(pf){var el=document.getElementById('pfText');el.className='pftext';el.removeAttribute('style');el.innerHTML=emo(esc(pf).replace(/\n/g,'<br>'))}
 })();
 
 /* news */
 (function(){
-  function row(n){return '<div class="row"><div class="dt">'+esc(n.d)+'</div><div><div class="tt"><span class="tag">'+esc(n.tag)+'</span>'+esc(n.t)+'</div><div class="ds">'+esc(n.s)+'</div></div></div>'}
+  function row(n){return '<div class="row"><div class="dt">'+esc(n.d)+'</div><div><div class="tt"><span class="tag">'+esc(n.tag)+'</span>'+emo(esc(n.t))+'</div><div class="ds">'+emo(esc(n.s))+'</div></div></div>'}
   document.getElementById('newsMini').innerHTML=DATA.news.slice(0,2).map(row).join('');
   document.getElementById('newsFull').innerHTML=DATA.news.map(row).join('');
 })();

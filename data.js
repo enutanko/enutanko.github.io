@@ -8,6 +8,7 @@
 var CONFIG={
   // 管理画面のデータ置き場(Supabase)。管理画面から更新した内容はここから読み込みます
   sb:{url:'https://uglxilcwbgqoofnzngux.supabase.co',key:'sb_publishable_R83zSq90hslRd5jl04sIPg_hZlLxfRC'},
+  emoji:[],  // 自作絵文字の名前を並べる(例 ['hoshi','neko'])。画像は assets/emoji/名前.png
   xHandle:'n_tanko78940'  // Xのアカウント名(@なし)。HOMEの最新ポスト欄に使います
 };
 
