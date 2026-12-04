@@ -158,9 +158,22 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
   function render(){chipsRender();kanaRender();rows()}
   fe.addEventListener('click',function(e){var b=e.target.closest('.fbtn');if(!b)return;cur=b.dataset.g;render()});
   if(se)se.addEventListener('input',function(){q=norm(se.value.trim());rows()});
+  function askReq(sg,ok){
+    var m=document.getElementById('reqM');
+    if(!m){m=document.createElement('div');m.id='reqM';m.className='reqm';m.hidden=true;
+      m.innerHTML='<div class="reqbox" role="dialog" aria-modal="true" aria-labelledby="reqT"><h3 id="reqT">リクエストを送りますか？</h3><div class="reqsong"><b id="reqS"></b><span id="reqA"></span></div><div class="reqbt"><button type="button" class="reqno" id="reqNo">やめる</button><button type="button" class="reqok" id="reqOk">送る</button></div></div>';
+      document.body.appendChild(m);}
+    document.getElementById('reqS').textContent=sg.t;document.getElementById('reqA').textContent=sg.a||'';
+    function close(){m.hidden=true;document.getElementById('reqOk').onclick=document.getElementById('reqNo').onclick=m.onclick=null}
+    document.getElementById('reqOk').onclick=function(){close();ok()};
+    document.getElementById('reqNo').onclick=close;
+    m.onclick=function(e){if(e.target===m)close()};
+    m.hidden=false;document.getElementById('reqOk').focus();
+  }
   le.addEventListener('click',function(e){var b=e.target.closest('.btn');if(!b||done[b.dataset.i])return;
-    var i=b.dataset.i,sg=DATA.songs[i];done[i]=1;rows();
-    enuSend('request',{body:'「'+sg.t+'」'+(sg.a?' / '+sg.a:'')}).then(function(r){toast(r==='demo'?'リクエストしました（サンプル表示です）':'リクエストしました！')},function(){done[i]=0;rows();toast('送信できませんでした。もう一度ためしてね')});
+    var i=b.dataset.i,sg=DATA.songs[i];
+    askReq(sg,function(){done[i]=1;rows();
+    enuSend('request',{body:'「'+sg.t+'」'+(sg.a?' / '+sg.a:'')}).then(function(r){toast(r==='demo'?'リクエストしました（サンプル表示です）':'リクエストしました！')},function(){done[i]=0;rows();toast('送信できませんでした。もう一度ためしてね')});});
   });
   render();
 })();
