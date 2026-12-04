@@ -88,7 +88,28 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
 /* song list */
 (function(){
   var MK={s:'十八番',f:'お気に入り',l:'練習中'},MKC={s:'',f:'t2',l:'t3'};
-  var cur='すべて',q='',done={};
+  var cur='すべて',q='',done={},kmode='t',kg='';
+  var ROWS={'あ':'あいうえお','か':'かきくけこ','さ':'さしすせそ','た':'たちつてと','な':'なにぬねの','は':'はひふへほ','ま':'まみむめも','や':'やゆよ','ら':'らりるれろ','わ':'わをん'};
+  var KH={};('あ:愛会青明阿雨新しい|う:浮裏打宇|い:弌|お:乙踊|か:怪神気加奏|き:強|く:紅|け:劇|こ:恋国|さ:残紗|し:自粛宿少椎|す:彗水須|せ:正絶千世|そ:創|た:高脱|ち:超|て:帝転点天電|に:虹西|な:内|ね:猫|は:倍花秦|ひ:独美向日柊一|ほ:星宝|ま:丸回|み:湊|も:妄元盛|ゆ:勇幽優|よ:酔夜米|り:莉|れ:恋愛|わ:私').split('|').forEach(function(x){var p=x.split(':');p[1].split('').forEach(function(c){if(!(c in KH))KH[c]=p[0]})});
+  KH['恋']='こ';
+  function head(s){
+    s=String(s||'').replace(/^[^A-Za-z0-9\u3041-\u3096\u30a1-\u30fa\u4e00-\u9fff\u5f0c]+/,'');
+    if(!s)return '英数';
+    var c=s.charAt(0);
+    if(/[A-Za-z0-9]/.test(c))return '英数';
+    if(c==='新'&&s.indexOf('新しい')===0)return 'あ';
+    if(/[\u30a1-\u30f6]/.test(c))c=String.fromCharCode(c.charCodeAt(0)-96);
+    if(c==='ヴ')c='う';
+    if(/[\u3041-\u3096]/.test(c)){
+      c=c.normalize('NFD').charAt(0).replace(/[ぁぃぅぇぉっゃゅょゎ]/,function(m){return {'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','っ':'つ','ゃ':'や','ゅ':'ゆ','ょ':'よ','ゎ':'わ'}[m]});
+      for(var r in ROWS)if(ROWS[r].indexOf(c)>-1)return r;
+      return '英数';
+    }
+    c=KH[c];if(!c)return '英数';
+    for(var r2 in ROWS)if(ROWS[r2].indexOf(c)>-1)return r2;
+    return '英数';
+  }
+
   var hasMk=DATA.songs.some(function(s){return s.m});
   var genres=DATA.songs.map(function(s){return s.g}).filter(function(g,i,a){return g&&a.indexOf(g)===i});
   var chips=['すべて'];
@@ -99,6 +120,7 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
   function pass(s){
     if(cur!=='すべて'){var k=Object.keys(MK).filter(function(x){return MK[x]===cur})[0];
       if(k){if((s.m||'').indexOf(k)<0)return false}else if(s.g!==cur)return false}
+    if(kg&&head(kmode==='a'?s.a:s.t)!==kg)return false;
     if(q){var h=norm(s.t+' '+s.a);if(h.indexOf(q)<0)return false}
     return true;
   }
@@ -114,7 +136,17 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
     if(ce)ce.textContent=n+'曲';
   }
   function chipsRender(){fe.innerHTML=chips.map(function(g){return '<button type="button" class="fbtn'+(g===cur?' on':'')+'" data-g="'+esc(g)+'">'+esc(g)+'</button>'}).join('')}
-  function render(){chipsRender();rows()}
+  var ke=document.getElementById('songKana');
+  var KL=['すべて','あ','か','さ','た','な','は','ま','や','ら','わ','英数'];
+  function kanaRender(){
+    if(!ke)return;
+    ke.innerHTML='<div class="kmode"><button type="button" class="fbtn'+(kmode==='t'?' on':'')+'" data-m="t">曲名で</button><button type="button" class="fbtn'+(kmode==='a'?' on':'')+'" data-m="a">アーティストで</button></div>'+
+      '<div class="kana">'+KL.map(function(k){return '<button type="button" class="kb'+((k==='すべて'?!kg:k===kg)?' on':'')+'" data-k="'+k+'">'+k+'</button>'}).join('')+'</div>';
+  }
+  if(ke)ke.addEventListener('click',function(e){var m=e.target.closest('[data-m]'),k=e.target.closest('[data-k]');
+    if(m)kmode=m.dataset.m;else if(k)kg=k.dataset.k==='すべて'?'':k.dataset.k;else return;
+    kanaRender();rows()});
+  function render(){chipsRender();kanaRender();rows()}
   fe.addEventListener('click',function(e){var b=e.target.closest('.fbtn');if(!b)return;cur=b.dataset.g;render()});
   if(se)se.addEventListener('input',function(){q=norm(se.value.trim());rows()});
   le.addEventListener('click',function(e){var b=e.target.closest('.btn');if(!b||done[b.dataset.i])return;
