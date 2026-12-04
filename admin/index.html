@@ -66,6 +66,12 @@ button.b:disabled{opacity:.5}
 .inb p{margin:6px 0 2px;white-space:pre-wrap;word-break:break-word;font-size:15px}
 .cnt{font-size:11px;color:var(--sub);text-align:right}
 #key .card{margin-top:30px}
+#imgM{position:fixed;inset:0;z-index:50;background:#0b1238;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom));display:none}
+#imgM.on{display:block}
+#imgM .in{max-width:520px;margin:0 auto}
+#imgM canvas{display:block;width:100%;height:auto;border-radius:14px;border:1.5px solid var(--line);background:#0b1238}
+#imgM h2{margin:0 0 8px}
+
 </style>
 </head>
 <body>
@@ -142,6 +148,21 @@ button.b:disabled{opacity:.5}
   <div class="row"><button class="b ghost sm" id="inbClear" type="button" style="flex:1">「済み」をまとめて消す</button></div>
 </section>
 
+</div>
+
+<!-- お返事画像(X共有用) -->
+<div id="imgM" role="dialog" aria-modal="true" aria-label="お返事画像">
+  <div class="in">
+    <h2>お返事の画像をつくる</h2>
+    <p class="note">お返事を入れると、Xに載せられる画像ができます。メッセージを送ってくれた人の名前は出ません。</p>
+    <canvas id="imgC" width="1080" height="1350"></canvas>
+    <label for="imgReply" style="margin-top:12px">お返事（200字まで）</label>
+    <textarea id="imgReply" maxlength="200" style="min-height:110px" placeholder="ここにお返事を書いてね"></textarea>
+    <div class="msg" id="imgMsg"></div>
+    <div class="row"><button class="b" id="imgShare" type="button">Xなどで共有する</button></div>
+    <div class="row"><button class="b ghost" id="imgSave" type="button">画像を保存する</button></div>
+    <div class="row"><button class="b ghost" id="imgClose" type="button">とじる</button></div>
+  </div>
 </div>
 
 <script src="../data.js"></script>
@@ -320,7 +341,7 @@ button.b:disabled{opacity:.5}
       return '<div class="card inb'+(r.done?' done':'')+'"><span class="'+kn[1]+'">'+kn[0]+'</span><span class="t">'+fmt(r.created_at)+'</span>'+
         (r.name||r.contact?'<div class="t" style="margin-top:4px">'+esc(r.name||'')+(r.contact?'　'+esc(r.contact):'')+'</div>':'')+
         '<p>'+esc(r.body)+'</p><div class="tools"><button class="b ghost sm" data-id="'+r.id+'" data-a="done" data-v="'+(r.done?'0':'1')+'" type="button">'+(r.done?'未読にもどす':'済みにする')+'</button>'+
-        '<button class="b ng sm" data-id="'+r.id+'" data-a="del" type="button">消す</button></div></div>';
+        (r.kind==='message'?'<button class="b sm" data-id="'+r.id+'" data-a="img" type="button">🖼 画像にする</button>':'')+'<button class="b ng sm" data-id="'+r.id+'" data-a="del" type="button">消す</button></div></div>';
     }).join('');
   }
   function setInbox(d){inbox=d||[];drawInbox();refreshCount(true)}
@@ -328,6 +349,7 @@ button.b:disabled{opacity:.5}
   $('inbSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;filt=b.dataset.f;drawInbox()});
   $('inbList').addEventListener('click',function(e){
     var b=e.target.closest('[data-a]');if(!b)return;
+    if(b.dataset.a==='img'){var row=inbox.filter(function(r){return String(r.id)===b.dataset.id})[0];if(row)openImg(row.body);return}
     if(b.dataset.a==='del'){
       if(!confirm('これを消す？（もとにもどせません）'))return;
       call('enu_inbox_admin',{p_action:'delete',p_id:+b.dataset.id}).then(setInbox,function(er){fail(er,$('inbMsg'))});
@@ -339,6 +361,81 @@ button.b:disabled{opacity:.5}
     if(!confirm('「済み」にしたものをぜんぶ消す？（もとにもどせません）'))return;
     call('enu_inbox_admin',{p_action:'clear_done'}).then(function(d){setInbox(d);say($('inbMsg'),'消しました')},function(e){fail(e,$('inbMsg'))});
   };
+
+  /* ---- お返事画像(X共有用) ---- */
+  var IMG={body:'',logo:null};
+  var FONT='"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif';
+  function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+  function wrap(g,text,maxW){
+    var out=[],NG='、。，．）」』！？!?)」…ー';
+    String(text).split('\n').forEach(function(par){
+      var line='';
+      for(var i=0;i<par.length;i++){var ch=par[i];
+        if(g.measureText(line+ch).width>maxW&&line&&NG.indexOf(ch)<0){out.push(line);line=ch}else line+=ch}
+      out.push(line);
+    });
+    return out;
+  }
+  function fitText(g,text,maxW,maxH,big,small,weight){
+    for(var fs=big;fs>=small;fs-=2){
+      g.font=weight+' '+fs+'px '+FONT;var lh=Math.round(fs*1.55),L=wrap(g,text,maxW);
+      if(L.length*lh<=maxH)return{fs:fs,lh:lh,L:L,cut:false};
+    }
+    g.font=weight+' '+small+'px '+FONT;var lh2=Math.round(small*1.55),L2=wrap(g,text,maxW),n=Math.floor(maxH/lh2);
+    if(L2.length>n){L2=L2.slice(0,n);L2[n-1]=L2[n-1].slice(0,-1)+'…'}
+    return{fs:small,lh:lh2,L:L2,cut:true};
+  }
+  function drawCard(){
+    var c=$('imgC'),g=c.getContext('2d'),W=1080,H=1350,reply=$('imgReply').value.trim();
+    var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2a4fa3');bg.addColorStop(.55,'#14296b');bg.addColorStop(1,'#0b1238');
+    g.fillStyle=bg;g.fillRect(0,0,W,H);
+    var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+    for(var i=0;i<110;i++){g.fillStyle='rgba(225,243,255,'+(.25+rnd()*.6).toFixed(2)+')';g.beginPath();g.arc(rnd()*W,rnd()*H,rnd()*2.2+.6,0,6.283);g.fill()}
+    for(var j=0;j<26;j++){g.fillStyle='rgba(255,255,255,'+(.25+rnd()*.35).toFixed(2)+')';g.beginPath();g.arc(rnd()*W,rnd()*H,rnd()*5+2,0,6.283);g.fill()}
+    g.textBaseline='top';g.textAlign='left';
+    var y=56;
+    if(IMG.logo&&IMG.logo.width){var lw=460,lh=lw*IMG.logo.height/IMG.logo.width;g.drawImage(IMG.logo,(W-lw)/2,y,lw,lh);y+=lh+34}else{y+=40}
+    var X0=64,CW=W-128,pad=44;
+    var footerY=H-70;
+    var avail=footerY-y-26;
+    var hasR=!!reply;
+    var mH=hasR?Math.round(avail*.5):avail,rH=hasR?avail-mH-28:0;
+    /* メッセージ */
+    rr(g,X0,y,CW,mH,38);g.fillStyle='rgba(255,255,255,.96)';g.fill();
+    g.fillStyle='#5b8be0';g.font='700 28px '+FONT;g.fillText('♡ 届いたメッセージ',X0+pad,y+30);
+    var mt=fitText(g,IMG.body,CW-pad*2-24,mH-30-44-pad+8,50,26,'700');
+    g.fillStyle='#16306e';g.font='700 '+mt.fs+'px '+FONT;
+    mt.L.forEach(function(t,k){g.fillText(t,X0+pad,y+30+44+k*mt.lh)});
+    y+=mH+28;
+    /* お返事 */
+    if(hasR){
+      rr(g,X0,y,CW,rH,38);g.fillStyle='#bfe0ff';g.fill();
+      g.fillStyle='#2f58b0';g.font='700 28px '+FONT;g.fillText('✦ お返事',X0+pad,y+28);
+      var rt=fitText(g,reply,CW-pad*2-24,rH-28-44-pad+8,48,26,'700');
+      g.fillStyle='#0b1a4d';g.font='700 '+rt.fs+'px '+FONT;
+      rt.L.forEach(function(t,k){g.fillText(t,X0+pad,y+28+44+k*rt.lh)});
+    }
+    g.fillStyle='rgba(190,224,255,.9)';g.font='700 28px '+FONT;g.textAlign='center';
+    g.fillText((window.CONFIG&&CONFIG.xHandle?'@'+CONFIG.xHandle+'　':'')+'enutanko.github.io',W/2,footerY);
+    g.textAlign='left';
+  }
+  function openImg(body){
+    IMG.body=body;$('imgReply').value='';say($('imgMsg'),'');$('imgM').classList.add('on');document.documentElement.style.overflow='hidden';
+    var go=function(){drawCard()};
+    if(!IMG.logo){var im=new Image();im.onload=function(){IMG.logo=im;go()};im.onerror=go;im.src='../assets/logo.png'}
+    go();
+    if(document.fonts&&document.fonts.load){document.fonts.load('700 40px "Zen Maru Gothic"','あ').then(go,function(){})}
+  }
+  $('imgReply').addEventListener('input',drawCard);
+  $('imgClose').onclick=function(){$('imgM').classList.remove('on');document.documentElement.style.overflow=''};
+  function imgBlob(cb){drawCard();$('imgC').toBlob(cb,'image/png')}
+  $('imgSave').onclick=function(){imgBlob(function(b){
+    var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ohenji.png';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},4000);say($('imgMsg'),'画像を保存しました')})};
+  $('imgShare').onclick=function(){imgBlob(function(b){
+    var f=new File([b],'ohenji.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){})}
+    else{$('imgSave').click();say($('imgMsg'),'この端末では共有が使えないので、画像を保存しました。Xで添付してね')}})};
   function refreshCount(fromList){
     var apply=function(list){var n=list.filter(function(r){return !r.done}).length;$('inbN').hidden=!n;$('inbN').textContent=n};
     if(fromList){apply(inbox);return}
