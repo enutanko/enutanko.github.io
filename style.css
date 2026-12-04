@@ -109,7 +109,13 @@ h2.h span{font-family:var(--font);font-weight:500;font-size:11px;letter-spacing:
 .mini .st{font-size:22px;display:block;margin-bottom:2px}
 
 footer{margin-top:44px;text-align:center;font-size:11px;color:#a9c6ea;line-height:1.9}
-footer .cr{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:10px;opacity:.8}
+footer .cr{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:11px}
+footer .cr summary{cursor:pointer;list-style:none;opacity:.8;padding:4px 0}
+footer .cr summary::-webkit-details-marker{display:none}
+footer .cr summary::after{content:" ▾"}
+footer .cr[open] summary::after{content:" ▴"}
+footer .cr .crl{margin-top:4px;opacity:.9}
+footer .cr a{color:var(--sky);text-decoration:underline;text-underline-offset:3px}
 
 
 /* sample data bits */
