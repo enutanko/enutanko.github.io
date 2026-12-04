@@ -133,16 +133,27 @@
 
     <!-- MUSIC -->
     <section class="panel" id="music" role="tabpanel" aria-labelledby="t-music">
-      <h2 class="h" style="margin-top:6px">SONG LIST <span>歌える曲リスト</span><i class="badge" data-k="songs">SAMPLE</i></h2>
+      <div class="subtabs" id="musicSub" role="tablist">
+        <button type="button" class="on" data-s="songs">歌える曲</button>
+        <button type="button" data-s="works">楽曲・作品</button>
+        <button type="button" data-s="videos">動画</button>
+      </div>
+      <div class="sub" data-s="songs">
+      <h2 class="h">SONG LIST <span>歌える曲リスト</span><i class="badge" data-k="songs">SAMPLE</i></h2>
       <p class="ds" style="margin:0 0 10px;font-size:12px;line-height:1.7">歌ってほしい曲の「コメントをコピー」をおして、配信のコメント欄にはってね。</p>
       <div class="sbar"><input type="search" id="songSearch" placeholder="曲名・アーティストでさがす" aria-label="曲をさがす" autocomplete="off"><span id="songCount"></span></div>
       <div id="songKana"></div>
       <div class="filter" id="songFilter"></div>
       <div class="list songs" id="songs"></div>
+      </div>
+      <div class="sub" data-s="works" hidden>
       <h2 class="h">WORKS <span>楽曲・作品</span><i class="badge" data-k="works">SAMPLE</i></h2>
       <div class="thumbs" id="works"></div>
+      </div>
+      <div class="sub" data-s="videos" hidden>
       <h2 class="h">VIDEO <span>MV・歌唱動画</span><i class="badge" data-k="videos">SAMPLE</i></h2>
       <div class="thumbs" id="videos"></div>
+      </div>
     </section>
 
     <!-- FAN -->

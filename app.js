@@ -85,6 +85,15 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
   document.getElementById('videos').innerHTML=DATA.videos.map(th).join('');
 })();
 
+/* music sub tabs */
+(function(){
+  var bar=document.getElementById('musicSub');if(!bar)return;
+  bar.addEventListener('click',function(e){var b=e.target.closest('button[data-s]');if(!b)return;
+    [].forEach.call(bar.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
+    [].forEach.call(document.querySelectorAll('#music .sub'),function(x){x.hidden=x.dataset.s!==b.dataset.s});
+  });
+})();
+
 /* song list */
 (function(){
   var MK={s:'十八番',f:'お気に入り',l:'練習中'},MKC={s:'',f:'t2',l:'t3'};
