@@ -171,7 +171,7 @@ function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+
   /* はじまりの流れ星: 3本が右上からロゴへ直撃 → 点灯 */
   var mt=document.getElementById('opMeteor');
   function burstAt(x,y,n,rmin,rmax,life){
-    var g=['★','✦','♡','❄','✧','♛'],cols=['#fff','#bfe6ff','#fff6b0','#ffd6ec'];
+    var g=['★','✦','♡','❄','✧','♛'],cols=['#fff','#bfe6ff','#9ad4f2','#d9efff'];
     for(var i=0;i<n;i++){var e=document.createElement('span');e.className='spark';e.textContent=g[i%g.length];
       var an=Math.random()*6.28,r=rmin+Math.random()*(rmax-rmin);e.style.left=x+'px';e.style.top=y+'px';e.style.color=cols[i%cols.length];
       e.style.fontSize=(12+Math.random()*20)+'px';
