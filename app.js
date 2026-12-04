@@ -22,7 +22,7 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
 
 /* 管理画面で更新済みの項目は SAMPLE の印を外す / プロフィール文 */
 (function(){
-  var live=window.ENU_LIVE||{};
+  var live={};[window.ENU_LIVE,DATA.real].forEach(function(o){for(var k in (o||{}))live[k]=1});
   [].slice.call(document.querySelectorAll('.badge[data-k]')).forEach(function(b){if(live[b.dataset.k])b.style.display='none'});
   var pf=DATA.profile&&DATA.profile.text;
   if(pf){var el=document.getElementById('pfText');el.className='pftext';el.removeAttribute('style');el.innerHTML=emo(esc(pf).replace(/\n/g,'<br>'))}
@@ -87,21 +87,39 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
 
 /* song list */
 (function(){
-  var genres=['すべて'].concat(DATA.songs.map(function(s){return s.g}).filter(function(g,i,a){return a.indexOf(g)===i}));
-  var cur='すべて', done={};
-  var fe=document.getElementById('songFilter'), le=document.getElementById('songs');
-  function render(){
-    fe.innerHTML=genres.map(function(g){return '<button type="button" class="fbtn'+(g===cur?' on':'')+'" data-g="'+esc(g)+'">'+esc(g)+'</button>'}).join('');
-    le.innerHTML=DATA.songs.map(function(s,i){return [s,i]}).filter(function(p){return cur==='すべて'||p[0].g===cur}).map(function(p){
-      var s=p[0],i=p[1];
-      return '<div class="row"><div><div class="tt">'+esc(s.t)+'</div><div class="ds">'+esc(s.a)+'<span class="tag t3" style="margin:0 0 0 8px">'+esc(s.g)+'</span></div></div>'+
+  var MK={s:'十八番',f:'お気に入り',l:'練習中'},MKC={s:'',f:'t2',l:'t3'};
+  var cur='すべて',q='',done={};
+  var hasMk=DATA.songs.some(function(s){return s.m});
+  var genres=DATA.songs.map(function(s){return s.g}).filter(function(g,i,a){return g&&a.indexOf(g)===i});
+  var chips=['すべて'];
+  if(hasMk)['s','f','l'].forEach(function(k){if(DATA.songs.some(function(s){return (s.m||'').indexOf(k)>-1}))chips.push(MK[k])});
+  chips=chips.concat(genres);
+  var fe=document.getElementById('songFilter'),le=document.getElementById('songs'),se=document.getElementById('songSearch'),ce=document.getElementById('songCount');
+  function norm(s){return String(s||'').toLowerCase().replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96)})}
+  function pass(s){
+    if(cur!=='すべて'){var k=Object.keys(MK).filter(function(x){return MK[x]===cur})[0];
+      if(k){if((s.m||'').indexOf(k)<0)return false}else if(s.g!==cur)return false}
+    if(q){var h=norm(s.t+' '+s.a);if(h.indexOf(q)<0)return false}
+    return true;
+  }
+  function rows(){
+    var n=0;
+    var html=DATA.songs.map(function(s,i){return [s,i]}).filter(function(p){return pass(p[0])}).map(function(p){
+      var s=p[0],i=p[1];n++;
+      var tags=(s.m||'').split('').map(function(k){return MK[k]?'<span class="tag '+MKC[k]+'" style="margin:0 0 0 6px">'+MK[k]+'</span>':''}).join('')+(s.g?'<span class="tag t3" style="margin:0 0 0 6px">'+esc(s.g)+'</span>':'');
+      return '<div class="row"><div><div class="tt">'+esc(s.t)+'</div><div class="ds">'+esc(s.a)+tags+'</div></div>'+
         '<button type="button" class="btn'+(done[i]?' done':'')+'" data-i="'+i+'">'+(done[i]?'送信済み':'リクエスト')+'</button></div>';
     }).join('');
+    le.innerHTML=html||'<div class="row"><div class="ds">見つかりませんでした</div></div>';
+    if(ce)ce.textContent=n+'曲';
   }
+  function chipsRender(){fe.innerHTML=chips.map(function(g){return '<button type="button" class="fbtn'+(g===cur?' on':'')+'" data-g="'+esc(g)+'">'+esc(g)+'</button>'}).join('')}
+  function render(){chipsRender();rows()}
   fe.addEventListener('click',function(e){var b=e.target.closest('.fbtn');if(!b)return;cur=b.dataset.g;render()});
+  if(se)se.addEventListener('input',function(){q=norm(se.value.trim());rows()});
   le.addEventListener('click',function(e){var b=e.target.closest('.btn');if(!b||done[b.dataset.i])return;
-    var i=b.dataset.i,sg=DATA.songs[i];done[i]=1;render();
-    enuSend('request',{body:'「'+sg.t+'」'+(sg.a?' / '+sg.a:'')}).then(function(r){toast(r==='demo'?'リクエストしました（サンプル表示です）':'リクエストしました！')},function(){done[i]=0;render();toast('送信できませんでした。もう一度ためしてね')});
+    var i=b.dataset.i,sg=DATA.songs[i];done[i]=1;rows();
+    enuSend('request',{body:'「'+sg.t+'」'+(sg.a?' / '+sg.a:'')}).then(function(r){toast(r==='demo'?'リクエストしました（サンプル表示です）':'リクエストしました！')},function(){done[i]=0;rows();toast('送信できませんでした。もう一度ためしてね')});
   });
   render();
 })();

@@ -274,3 +274,9 @@ form.f{display:grid;gap:10px}
 a.thl{display:block;color:inherit;text-decoration:none}
 
 .emo{height:1.25em;width:auto;vertical-align:-.25em;margin:0 .05em}
+
+.sbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sbar input{flex:1;min-width:0;height:42px;border-radius:12px;border:1.5px solid var(--line);background:rgba(154,212,242,.12);color:#fff;font-family:var(--font);font-weight:700;font-size:14px;padding:0 14px;-webkit-appearance:none;appearance:none}
+.sbar input::placeholder{color:#a9c6ea}
+.sbar input:focus{outline:none;border-color:#fff}
+.sbar span{font-size:12px;font-weight:700;color:var(--sky);white-space:nowrap}
