@@ -116,7 +116,6 @@ button.b:disabled{opacity:.5}
   <div class="row"><button class="b ghost" id="edAdd" type="button">＋ 1件追加する</button></div>
   <div class="msg" id="edMsg"></div>
   <div class="save"><button class="b" id="edSave" type="button">保存してHPに出す</button></div>
-  <div class="row"><button class="b ghost sm" id="edReset" type="button" style="flex:1">もとのサンプルに戻す</button></div>
 </section>
 
 <!-- プロフィール -->
@@ -294,11 +293,6 @@ button.b:disabled{opacity:.5}
       remote=d||{};items=listOf(ek);drawList();btn.disabled=false;say($('edMsg'),'保存しました！HPにすぐ出ます（開いている人は読み込み直すと変わります）');
     },function(e){btn.disabled=false;fail(e,$('edMsg'))});
   };
-  $('edReset').onclick=function(){
-    if(!confirm('保存した内容を消して、最初のサンプルに戻す？'))return;
-    call('enu_admin',{p_action:'reset',p_key:ek}).then(function(d){remote=d||{};openEditor(ek);say($('edMsg'),'サンプルに戻しました')},function(e){fail(e,$('edMsg'))});
-  };
-
   /* ---- プロフィール ---- */
   function loadProfile(){
     var t=remote.profile&&remote.profile.text||'';$('pfTxt').value=t;$('pfCnt').textContent=t.length;say($('pfMsg'),'');
