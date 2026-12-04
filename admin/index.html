@@ -61,6 +61,16 @@ button.b:disabled{opacity:.5}
 .msg{min-height:20px;font-size:13px;margin:8px 0;color:#bff0cf}.msg.err{color:var(--ng)}
 .note{font-size:12px;color:var(--sub);margin:6px 0 12px}
 .empty{padding:22px 8px;text-align:center;color:var(--sub);font-size:13px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0 0 12px}
+.days button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 0 8px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer;min-width:0}
+.days button span{font-size:13px;font-weight:700}
+.days button i{font-style:normal;font-size:11px;color:#bfe0ff;min-height:14px;line-height:14px}
+.days button i.n{min-width:18px;border-radius:9px;background:rgba(191,224,255,.25);color:#fff;font-weight:700}
+.days button[aria-pressed="true"]{background:#bfe0ff;color:#1d3a86;border-color:#fff}
+.days button[aria-pressed="true"] i{color:#1d3a86}
+.days button[aria-pressed="true"] i.n{background:#1d3a86;color:#fff}
+.days button.td span::after{content:"・";font-size:0}
+.dayh{font-size:14px;font-weight:700;margin:2px 0 10px}
 .seg{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
 .seg button{border:1.5px solid var(--line);background:transparent;color:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:#bfe0ff;color:#1d3a86;border-color:#bfe0ff;font-weight:700}
@@ -124,6 +134,7 @@ button.b:disabled{opacity:.5}
       <div class="row"><button class="b ghost" id="bulkAdd" type="button">下の一覧に追加する</button></div>
     </div>
   </div>
+  <div id="edDays" hidden></div>
   <div id="edList"></div>
   <div class="row"><button class="b ghost" id="edAdd" type="button">＋ 1件追加する</button></div>
   <div class="msg" id="edMsg"></div>
@@ -263,7 +274,7 @@ button.b:disabled{opacity:.5}
   KINDS.works=MEDIA('楽曲・作品');KINDS.videos=MEDIA('MV・歌唱動画');KINDS.archive=MEDIA('アーカイブ');
   var MEDIA_SEG=[['works','楽曲・作品'],['videos','MV・歌唱動画'],['archive','アーカイブ']];
 
-  var ek=null, items=[];
+  var ek=null, items=[], sdow=((new Date().getDay()+6)%7)+1;
   function listOf(k){return Array.isArray(remote[k])?remote[k]:DATA[k].map(function(x){return Object.assign({},x)})}
   function openEditor(k){
     var group=(k==='works'||k==='videos'||k==='archive');
@@ -273,25 +284,39 @@ button.b:disabled{opacity:.5}
     var seg=$('edSeg');seg.hidden=!group;
     if(group){seg.innerHTML=MEDIA_SEG.map(function(p){return '<button type="button" data-k="'+p[0]+'" aria-pressed="'+(p[0]===k)+'">'+p[1]+'</button>'}).join('')}
     $('edBulk').hidden=!K.bulk;
+    $('edAdd').textContent=k==='schedule'?'＋ この曜日に追加する':'＋ 1件追加する';
     items=listOf(k);
     if(!Array.isArray(remote[k]))say($('edMsg'),'まだ更新していないので、今は「サンプル」が出ています。書き換えて保存すると本物に変わります。');else say($('edMsg'),'');
     drawList();show('editor');
   }
   $('edSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(!confirm('いまの編集内容は保存されていなければ消えます。切り替える？'))return;openEditor(b.dataset.k)});
   function collect(){
-    var K=KINDS[ek],out=[];
+    var K=KINDS[ek],out=items.slice();
     [].forEach.call($('edList').querySelectorAll('.card'),function(card){
       var c={};[].forEach.call(card.querySelectorAll('[data-f]'),function(el){c[el.dataset.f]=el.value});
-      out.push(K.read(c));
+      out[+card.dataset.i]=K.read(c);
     });return out;
   }
+  function drawDays(){
+    var box=$('edDays');box.hidden=ek!=='schedule';if(ek!=='schedule')return;
+    var cnt=[0,0,0,0,0,0,0];items.forEach(function(x){if(x.dow>=1&&x.dow<=7)cnt[x.dow-1]++});
+    var td=((new Date().getDay()+6)%7)+1;
+    box.className='days';
+    box.innerHTML=DOWS.map(function(n,i){return '<button type="button" data-d="'+(i+1)+'" aria-pressed="'+(sdow===i+1)+'"'+(td===i+1?' class="td"':'')+'><span>'+n+'</span><i'+(cnt[i]?' class="n">'+cnt[i]:'>–')+'</i></button>'}).join('');
+  }
   function drawList(){
-    var K=KINDS[ek],box=$('edList');
-    if(!items.length){box.innerHTML='<div class="empty">まだ何もありません。「＋1件追加する」から入れてね</div>';return}
-    box.innerHTML=items.map(function(x,i){
-      return '<div class="card" data-i="'+i+'">'+K.html(x)+'<div class="tools"><button class="b ghost sm" data-a="up" type="button">↑上へ</button><button class="b ghost sm" data-a="down" type="button">↓下へ</button><button class="b ng sm" data-a="del" type="button">消す</button></div></div>';
+    var K=KINDS[ek],box=$('edList'),sch=ek==='schedule';
+    drawDays();
+    var idx=items.map(function(x,i){return i});
+    if(sch){idx=idx.filter(function(i){return +items[i].dow===sdow}).sort(function(a,b){return String(items[a].time)<String(items[b].time)?-1:1})}
+    var head=sch?'<div class="dayh">'+DOWS[sdow-1]+'曜日の予定（'+idx.length+'件）</div>':'';
+    if(!idx.length){box.innerHTML=head+'<div class="empty">'+(sch?'この曜日の予定はまだありません。「＋この曜日に追加する」から入れてね':'まだ何もありません。「＋1件追加する」から入れてね')+'</div>';return}
+    box.innerHTML=head+idx.map(function(i){var x=items[i];
+      return '<div class="card" data-i="'+i+'">'+K.html(x)+'<div class="tools">'+(sch?'':'<button class="b ghost sm" data-a="up" type="button">↑上へ</button><button class="b ghost sm" data-a="down" type="button">↓下へ</button>')+'<button class="b ng sm" data-a="del" type="button">消す</button></div></div>';
     }).join('');
   }
+  $('edDays').addEventListener('click',function(e){var b=e.target.closest('button[data-d]');if(!b)return;items=collect();sdow=+b.dataset.d;drawList()});
+  $('edList').addEventListener('change',function(e){var t=e.target;if(ek==='schedule'&&t.dataset&&t.dataset.f==='dow'){items=collect();sdow=+t.value;drawList();say($('edMsg'),DOWS[sdow-1]+'曜日に移しました')}});
   $('edList').addEventListener('click',function(e){
     var b=e.target.closest('[data-a]');if(!b)return;
     items=collect();var i=+b.closest('.card').dataset.i;
@@ -301,7 +326,10 @@ button.b:disabled{opacity:.5}
     drawList();
   });
   $('edAdd').onclick=function(){
-    items=collect();items.unshift(KINDS[ek].blank());drawList();
+    items=collect();
+    if(ek==='schedule'){var b=KINDS[ek].blank();b.dow=sdow;items.push(b);drawList();
+      var cs=$('edList').querySelectorAll('.card');var l=cs[cs.length-1];var f2=l&&l.querySelector('input[data-f="t"]');if(f2)f2.focus();return}
+    items.unshift(KINDS[ek].blank());drawList();
     var f=$('edList').querySelector('input[data-f="t"]');if(f)f.focus();
   };
   $('bulkAdd').onclick=function(){
