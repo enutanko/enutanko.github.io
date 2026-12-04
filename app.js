@@ -130,7 +130,7 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
       var s=p[0],i=p[1];n++;
       var tags=(s.m||'').split('').map(function(k){return MK[k]?'<span class="tag '+MKC[k]+'" style="margin:0 0 0 6px">'+MK[k]+'</span>':''}).join('')+(s.g?'<span class="tag t3" style="margin:0 0 0 6px">'+esc(s.g)+'</span>':'');
       return '<div class="row"><div><div class="tt">'+esc(s.t)+'</div><div class="ds">'+esc(s.a)+tags+'</div></div>'+
-        '<button type="button" class="btn'+(done[i]?' done':'')+'" data-i="'+i+'">'+(done[i]?'送信済み':'リクエスト')+'</button></div>';
+        '<button type="button" class="btn'+(done[i]?' done':'')+'" data-i="'+i+'">'+(done[i]?'コピー済み':'コメントをコピー')+'</button></div>';
     }).join('');
     le.innerHTML=html||'<div class="row"><div class="ds">見つかりませんでした</div></div>';
     if(ce)ce.textContent=n+'曲';
@@ -149,9 +149,13 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
   function render(){chipsRender();kanaRender();rows()}
   fe.addEventListener('click',function(e){var b=e.target.closest('.fbtn');if(!b)return;cur=b.dataset.g;render()});
   if(se)se.addEventListener('input',function(){q=norm(se.value.trim());rows()});
-  le.addEventListener('click',function(e){var b=e.target.closest('.btn');if(!b||done[b.dataset.i])return;
-    var i=b.dataset.i,sg=DATA.songs[i];done[i]=1;rows();
-    enuSend('request',{body:'「'+sg.t+'」'+(sg.a?' / '+sg.a:'')}).then(function(r){toast(r==='demo'?'リクエストしました（サンプル表示です）':'リクエストしました！')},function(){done[i]=0;rows();toast('送信できませんでした。もう一度ためしてね')});
+  function copyTxt(t){
+    if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+    return new Promise(function(ok,ng){var x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;left:-9999px;top:0;font-size:16px';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);var r=false;try{r=document.execCommand('copy')}catch(e){}document.body.removeChild(x);r?ok():ng()});
+  }
+  le.addEventListener('click',function(e){var b=e.target.closest('.btn');if(!b)return;
+    var i=b.dataset.i,sg=DATA.songs[i],t=sg.t+(sg.a?' / '+sg.a:'');
+    copyTxt(t).then(function(){done[i]=1;rows();toast('コピーしました！配信のコメントにはってね')},function(){toast('コピーできませんでした。曲名をおして長押ししてね')});
   });
   render();
 })();
