@@ -314,3 +314,8 @@ a.thl{display:block;color:inherit;text-decoration:none}
 .dw-tools>div{display:flex;gap:4px}
 .dw-tools button{min-width:36px;height:34px;padding:0 9px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--sky);font-family:var(--font);font-weight:700;font-size:11px;white-space:nowrap;cursor:pointer}
 .dw-tools button[aria-pressed="true"]{background:var(--sky);color:#0b1238;border-color:transparent}
+
+/* ロゴのタップで光をオン・オフ */
+.logo-wrap img{cursor:pointer;transition:filter .35s;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.logo-wrap img.off{filter:brightness(.34) saturate(.2)}
+.logo-wrap img.relight{animation:neonOn .7s steps(1,end) both}

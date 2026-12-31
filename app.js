@@ -530,3 +530,18 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){try{navi
   addEventListener('pageshow',function(){last=0});
   requestAnimationFrame(frame);
 })();
+
+/* ---- ヘッダーのロゴ: タップで光をオン・オフ ---- */
+(function(){
+  var im=document.querySelector('.logo-wrap img');
+  if(!im)return;
+  im.setAttribute('role','button');im.tabIndex=0;im.setAttribute('aria-label','えぬﾀﾝｺ(タップでロゴの光を切り替え)');im.setAttribute('aria-pressed','true');
+  function toggle(){
+    var off=im.classList.toggle('off');
+    im.classList.remove('land','relight');
+    if(!off){void im.offsetWidth;im.classList.add('relight')}
+    im.setAttribute('aria-pressed',off?'false':'true');
+  }
+  im.addEventListener('click',toggle);
+  im.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+})();
