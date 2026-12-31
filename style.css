@@ -22,7 +22,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;
 .logo-wrap{position:relative;padding:6px 10px 0}
 .logo-wrap img{display:block;width:92%;max-width:380px;margin:0 auto;
   filter:drop-shadow(0 0 14px rgba(154,212,242,.55))}
-.sub{font-family:var(--label);font-weight:700;font-size:11px;letter-spacing:.38em;color:var(--sky);margin-top:2px}
+.top .sub{font-family:var(--label);font-weight:700;font-size:11px;letter-spacing:.38em;color:var(--sky);margin-top:2px}
 
 /* tabs */
 .tabs{position:sticky;top:0;z-index:10;margin:14px -16px 0;padding:10px 16px;
