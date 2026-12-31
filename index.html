@@ -192,6 +192,31 @@
         </form>
       </div>
 
+      <h2 class="h">DRAWING <span>手書きメッセージ</span></h2>
+      <div class="card fc">
+        <h3>指で描いて送る</h3>
+        <p class="lead">絵や文字を自由に描いてね。見られるのは<span style="white-space:nowrap">えぬﾀﾝｺ</span>本人だけで、HPには載りません。</p>
+        <canvas class="dw" id="dwCanvas" width="600" height="600" aria-label="手書きする場所"></canvas>
+        <div class="dw-colors" id="dwColors" role="group" aria-label="色">
+          <button type="button" data-c="#16306e" style="--c:#16306e" aria-label="紺" aria-pressed="true"></button>
+          <button type="button" data-c="#222222" style="--c:#222222" aria-label="黒" aria-pressed="false"></button>
+          <button type="button" data-c="#e0447a" style="--c:#e0447a" aria-label="ピンク" aria-pressed="false"></button>
+          <button type="button" data-c="#3d8fe0" style="--c:#3d8fe0" aria-label="青" aria-pressed="false"></button>
+          <button type="button" data-c="#f0a020" style="--c:#f0a020" aria-label="オレンジ" aria-pressed="false"></button>
+          <button type="button" data-c="#ffffff" class="er" aria-pressed="false">消しゴム</button>
+        </div>
+        <div class="dw-tools">
+          <div id="dwSizes" role="group" aria-label="太さ">
+            <button type="button" data-w="4" aria-pressed="false">細</button>
+            <button type="button" data-w="8" aria-pressed="true">中</button>
+            <button type="button" data-w="18" aria-pressed="false">太</button>
+          </div>
+          <button type="button" id="dwUndo">1つ戻す</button>
+          <button type="button" id="dwClear">全部消す</button>
+        </div>
+        <button type="button" class="omi-btn" id="dwSend">絵を送る</button>
+      </div>
+
       <h2 class="h">CONTACT <span>お問い合わせ</span></h2>
       <div class="card fc">
         <h3>お仕事・ご連絡はこちら</h3>

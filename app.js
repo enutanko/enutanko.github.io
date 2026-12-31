@@ -120,7 +120,8 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
   }
 
   var hasMk=DATA.songs.some(function(s){return s.m});
-  var genres=DATA.songs.map(function(s){return s.g}).filter(function(g,i,a){return g&&a.indexOf(g)===i});
+  function gsOf(s){return s.gs||(s.g?[s.g]:[])} /* UTAEMOの曲はジャンルが複数のことがある */
+  var genres=DATA.songs.reduce(function(all,s){gsOf(s).forEach(function(g){if(all.indexOf(g)<0)all.push(g)});return all},[]);
   var chips=['すべて'];
   if(hasMk)['s','f','l'].forEach(function(k){if(DATA.songs.some(function(s){return (s.m||'').indexOf(k)>-1}))chips.push(MK[k])});
   chips=chips.concat(genres);
@@ -128,16 +129,16 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
   function norm(s){return String(s||'').toLowerCase().replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96)})}
   function pass(s){
     if(cur!=='すべて'){var k=Object.keys(MK).filter(function(x){return MK[x]===cur})[0];
-      if(k){if((s.m||'').indexOf(k)<0)return false}else if(s.g!==cur)return false}
-    if(kg&&head(kmode==='a'?s.a:s.t)!==kg)return false;
-    if(q){var h=norm(s.t+' '+s.a);if(h.indexOf(q)<0)return false}
+      if(k){if((s.m||'').indexOf(k)<0)return false}else if(gsOf(s).indexOf(cur)<0)return false}
+    if(kg&&head(kmode==='a'?(s.y||s.a):(s.ty||s.t))!==kg)return false;
+    if(q){var h=norm(s.t+' '+s.a+' '+(s.y||'')+' '+(s.ty||''));if(h.indexOf(q)<0)return false}
     return true;
   }
   function rows(){
     var n=0;
     var html=DATA.songs.map(function(s,i){return [s,i]}).filter(function(p){return pass(p[0])}).map(function(p){
       var s=p[0],i=p[1];n++;
-      var tags=(s.m||'').split('').map(function(k){return MK[k]?'<span class="tag '+MKC[k]+'" style="margin:0 0 0 6px">'+MK[k]+'</span>':''}).join('')+(s.g?'<span class="tag t3" style="margin:0 0 0 6px">'+esc(s.g)+'</span>':'');
+      var tags=(s.m||'').split('').map(function(k){return MK[k]?'<span class="tag '+MKC[k]+'" style="margin:0 0 0 6px">'+MK[k]+'</span>':''}).join('')+gsOf(s).map(function(g){return '<span class="tag t3" style="margin:0 0 0 6px">'+esc(g)+'</span>'}).join('');
       return '<div class="row"><div><div class="tt">'+esc(s.t)+'</div><div class="ds">'+esc(s.a)+tags+'</div></div>'+
         '<button type="button" class="btn'+(done[i]?' done':'')+'" data-i="'+i+'">'+(done[i]?'送信済み':'リクエスト')+'</button></div>';
     }).join('');
@@ -381,6 +382,52 @@ function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+
     if(!n.value.trim()||!m.value.trim()||!b.value.trim()){toast('すべて入力してください');return}
     send('contact',{name:n.value.trim(),contact:m.value.trim(),body:b.value.trim()},this,function(){n.value=m.value=b.value=''});
   });
+})();
+
+/* ---- 手書きメッセージ ---- */
+(function(){
+  var cv=document.getElementById('dwCanvas');if(!cv)return;
+  var g=cv.getContext('2d'),strokes=[],cur=null,pid=null,color='#16306e',size=8,busy=false,last=0;
+  var send=document.getElementById('dwSend');
+  function line(s){
+    g.strokeStyle=g.fillStyle=s.c;g.lineWidth=s.w;g.lineCap=g.lineJoin='round';
+    var p=s.p;
+    if(p.length===1){g.beginPath();g.arc(p[0][0],p[0][1],s.w/2,0,6.283);g.fill();return}
+    g.beginPath();g.moveTo(p[0][0],p[0][1]);for(var i=1;i<p.length;i++)g.lineTo(p[i][0],p[i][1]);g.stroke();
+  }
+  function redraw(){g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);strokes.forEach(line)}
+  function at(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+  cv.addEventListener('pointerdown',function(e){
+    if(pid!==null||busy)return;e.preventDefault();pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(x){}
+    cur={c:color,w:color==='#ffffff'?size*3:size,p:[at(e)]};strokes.push(cur);line(cur);
+  });
+  cv.addEventListener('pointermove',function(e){
+    if(e.pointerId!==pid)return;e.preventDefault();
+    var a=cur.p[cur.p.length-1],b=at(e);cur.p.push(b);line({c:cur.c,w:cur.w,p:[a,b]});
+  });
+  function up(e){if(e.pointerId===pid){pid=null;cur=null}}
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  function pick(box,b){[].forEach.call(box.children,function(x){x.setAttribute('aria-pressed',x===b)})}
+  var cb=document.getElementById('dwColors'),sb=document.getElementById('dwSizes');
+  cb.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;color=b.dataset.c;pick(cb,b)});
+  sb.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;size=+b.dataset.w;pick(sb,b)});
+  document.getElementById('dwUndo').onclick=function(){if(busy)return;strokes.pop();redraw()};
+  document.getElementById('dwClear').onclick=function(){if(busy||!strokes.length||!confirm('ぜんぶ消しますか？'))return;strokes=[];redraw()};
+  send.onclick=function(){
+    if(!strokes.some(function(s){return s.c!=='#ffffff'})){toast('何か描いてから送ってね');return}
+    if(Date.now()-last<30000){toast('少し待ってから送ってね');return}
+    var img=cv.toDataURL('image/png');
+    if(img.length>300000)img=cv.toDataURL('image/jpeg',.85);
+    if(img.length>300000)img=cv.toDataURL('image/jpeg',.6);
+    busy=true;send.disabled=true;send.textContent='送っています…';
+    function end(){busy=false;send.disabled=false;send.textContent='絵を送る'}
+    enuSendDraw(img).then(function(r){
+      end();
+      if(r==='demo'){toast('まだ準備中で届きません');return}
+      last=Date.now();strokes=[];redraw();toast('送りました。ありがとう！');
+    },function(e){end();toast(/wait|busy/.test(e&&e.msg)?'時間をおいて送ってね':/full/.test(e&&e.msg)?'今は受け取れないみたい':'送信できませんでした')});
+  };
+  redraw();
 })();
 
 /* ---- X post box ---- */

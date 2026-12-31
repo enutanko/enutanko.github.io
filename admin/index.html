@@ -77,7 +77,11 @@ button.b:disabled{opacity:.5}
 .tools{display:flex;gap:6px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
 .inb{border-left:5px solid #bfe0ff}.inb.done{opacity:.55}
 .inb .k{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 10px;background:#bfe0ff;color:#1d3a86;margin-right:6px}
-.inb .k.req{background:#ffd9e6}.inb .k.ct{background:#fff2b8}
+.inb .k.req{background:#ffd9e6}.inb .k.dr{background:#cdf5dc}
+.inb .drw{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px;margin-top:8px;color:#1d3a86}
+.srow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(190,224,255,.18)}
+.srow div{flex:1;min-width:0;font-size:14px;word-break:break-word}.srow small{display:block;font-size:11px;color:var(--sub)}
+.srow.hid div{opacity:.45}.inb .k.ct{background:#fff2b8}
 .inb .t{font-size:11px;color:var(--sub)}
 .inb p{margin:6px 0 2px;white-space:pre-wrap;word-break:break-word;font-size:15px}
 .cnt{font-size:11px;color:var(--sub);text-align:right}
@@ -141,6 +145,18 @@ button.b:disabled{opacity:.5}
   <div class="save"><button class="b" id="edSave" type="button">保存してHPに出す</button></div>
 </section>
 
+<!-- 歌える曲(UTAEMO連携中) -->
+<section class="screen" id="utsongs">
+  <button class="back" type="button" data-go="home">← もどる</button>
+  <h2>歌える曲</h2>
+  <p class="note">UTAEMOで「HPに反映する」を押した曲です。追加や削除はUTAEMOで行い、ここではHPに出すかどうかを切り替えます。</p>
+  <p class="note" id="utCnt"></p>
+  <input id="utQ" type="search" placeholder="曲名・アーティストでさがす" autocomplete="off">
+  <div class="seg" id="utSeg" style="margin-top:10px"></div>
+  <div class="msg" id="utMsg"></div>
+  <div class="card" id="utList"></div>
+</section>
+
 <!-- プロフィール -->
 <section class="screen" id="profile">
   <button class="back" type="button" data-go="home">← もどる</button>
@@ -158,7 +174,7 @@ button.b:disabled{opacity:.5}
 <section class="screen" id="inbox">
   <button class="back" type="button" data-go="home">← もどる</button>
   <h2>受信箱</h2>
-  <p class="note">HPから届いたメッセージ・曲のリクエスト・お問い合わせです。</p>
+  <p class="note">HPから届いたメッセージ・手書き・曲のリクエスト・お問い合わせです。手書きの絵は、ここでだけ見られます。</p>
   <div class="seg" id="inbSeg"></div>
   <div id="inbList"></div>
   <div class="msg" id="inbMsg"></div>
@@ -214,8 +230,60 @@ button.b:disabled{opacity:.5}
     if(id==='home'){show('home');refreshCount();return}
     if(id==='inbox'){show('inbox');loadInbox();return}
     if(id==='profile'){show('profile');loadProfile();return}
+    if(id==='songs'){openSongs();return}
     openEditor(id);
   }
+
+  /* ---- 歌える曲(UTAEMO連携) ---- */
+  var ut=null, utFilt='all', utBusy=false;
+  function utKey(s){var h=5381,v=(s.t+'\u0001'+s.a).replace(/[\s\u3000]/g,'').toLowerCase();for(var i=0;i<v.length;i++)h=((h<<5)+h+v.charCodeAt(i))|0;return (h>>>0).toString(36)}
+  /* 曲の配列 / null(まだ反映されていない) / 失敗は reject */
+  function utFetch(){
+    if(!CONFIG.utaemo)return Promise.resolve(null);
+    var ctl=window.AbortController?new AbortController():null, t=ctl?setTimeout(function(){ctl.abort()},8000):0;
+    return fetch(CONFIG.utaemo,{cache:'no-cache',credentials:'omit',signal:ctl?ctl.signal:undefined}).then(function(r){
+      clearTimeout(t);
+      if(r.status===404)return null;
+      if(!r.ok)throw new Error('feed');
+      return r.json().then(function(j){
+        if(!j||j.schemaVersion!==1||!Array.isArray(j.songs))throw new Error('format');
+        return j.songs.filter(function(x){return x&&typeof x.t==='string'&&x.t}).map(function(x){return{t:x.t,a:typeof x.a==='string'?x.a:''}});
+      });
+    });
+  }
+  function openSongs(){
+    var from=cur;
+    utFetch().then(function(list){
+      if(cur!==from)return;
+      if(!list){openEditor('songs');say($('edMsg'),'UTAEMOで「HPに反映する」を押すまでは、このリストがHPに出ます。');return}
+      ut=list;utFilt='all';$('utQ').value='';say($('utMsg'),'');drawUt();show('utsongs');
+    },function(){
+      if(cur!==from)return;
+      openEditor('songs');say($('edMsg'),'UTAEMOの曲を確認できませんでした。反映済みの場合、HPにはUTAEMOの曲が出ています。',true);
+    });
+  }
+  function hidden(){return Array.isArray(remote.songhide)?remote.songhide:[]}
+  function drawUt(){
+    var h=hidden(),n=ut.filter(function(s){return h.indexOf(utKey(s))>-1}).length;
+    $('utCnt').textContent='全'+ut.length+'曲（HPに出ている曲 '+(ut.length-n)+'・隠している曲 '+n+'）';
+    $('utSeg').innerHTML=[['all','すべて'],['hid','隠した曲']].map(function(p){return '<button type="button" data-f="'+p[0]+'" aria-pressed="'+(utFilt===p[0])+'">'+p[1]+'</button>'}).join('');
+    var q=$('utQ').value.trim().toLowerCase();
+    var rows=ut.filter(function(s){return (utFilt==='all'||h.indexOf(utKey(s))>-1)&&(!q||(s.t+' '+s.a).toLowerCase().indexOf(q)>-1)});
+    $('utList').innerHTML=rows.map(function(s){var k=utKey(s),off=h.indexOf(k)>-1;
+      return '<div class="srow'+(off?' hid':'')+'"><div>'+esc(s.t)+'<small>'+esc(s.a)+(off?'（隠しています）':'')+'</small></div><button class="b sm'+(off?'':' ghost')+'" type="button" data-k="'+k+'"'+(utBusy?' disabled':'')+'>'+(off?'出す':'隠す')+'</button></div>';
+    }).join('')||'<div class="empty">当てはまる曲はありません</div>';
+  }
+  $('utQ').addEventListener('input',drawUt);
+  $('utSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;utFilt=b.dataset.f;drawUt()});
+  $('utList').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-k]');if(!b||utBusy)return;
+    var k=b.dataset.k,next=hidden().slice(),i=next.indexOf(k);
+    if(i<0)next.push(k);else next.splice(i,1);
+    utBusy=true;drawUt();say($('utMsg'),'保存しています…');
+    call('enu_admin',{p_action:'save',p_key:'songhide',p_data:next}).then(function(d){
+      remote=d||{};utBusy=false;drawUt();say($('utMsg'),i<0?'HPから隠しました':'HPに出しました');
+    },function(err){utBusy=false;drawUt();fail(err,$('utMsg'))});
+  });
   document.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 
   /* ---- 合言葉 ---- */
@@ -362,11 +430,21 @@ button.b:disabled{opacity:.5}
   };
 
   /* ---- 受信箱 ---- */
-  var KIND_NAME={message:['メッセージ','k'],request:['リクエスト','k req'],contact:['お問い合わせ','k ct']};
+  var drawn={};
+  function loadDrawings(){
+    [].forEach.call($('inbList').querySelectorAll('img.drw'),function(img){
+      var id=img.dataset.img;
+      if(!drawn[id])drawn[id]=call('enu_inbox_admin',{p_action:'image',p_id:+id});
+      drawn[id].then(function(src){
+        if(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/]+={0,2}$/.test(src||''))img.src=src;else img.alt='絵を読み込めませんでした';
+      },function(){delete drawn[id];img.alt='絵を読み込めませんでした'});
+    });
+  }
+  var KIND_NAME={draw:['手書き','k dr'],message:['メッセージ','k'],request:['リクエスト','k req'],contact:['お問い合わせ','k ct']};
   var filt='all';
   function fmt(iso){var d=new Date(iso);return isNaN(d)?'':(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)}
   function drawInbox(){
-    var seg=[['all','すべて'],['message','メッセージ'],['request','リクエスト'],['contact','お問い合わせ']];
+    var seg=[['all','すべて'],['message','メッセージ'],['draw','手書き'],['request','リクエスト'],['contact','お問い合わせ']];
     $('inbSeg').innerHTML=seg.map(function(p){return '<button type="button" data-f="'+p[0]+'" aria-pressed="'+(filt===p[0])+'">'+p[1]+'</button>'}).join('');
     var list=inbox.filter(function(r){return filt==='all'||r.kind===filt});
     if(!list.length){$('inbList').innerHTML='<div class="empty">まだ届いていません</div>';return}
@@ -374,9 +452,10 @@ button.b:disabled{opacity:.5}
       var kn=KIND_NAME[r.kind]||['',''];
       return '<div class="card inb'+(r.done?' done':'')+'"><span class="'+kn[1]+'">'+kn[0]+'</span><span class="t">'+fmt(r.created_at)+'</span>'+
         (r.name||r.contact?'<div class="t" style="margin-top:4px">'+esc(r.name||'')+(r.contact?'　'+esc(r.contact):'')+'</div>':'')+
-        '<p>'+esc(r.body)+'</p><div class="tools"><button class="b ghost sm" data-id="'+r.id+'" data-a="done" data-v="'+(r.done?'0':'1')+'" type="button">'+(r.done?'未読にもどす':'済みにする')+'</button>'+
+        (r.kind==='draw'?'<img class="drw" data-img="'+(+r.id)+'" alt="読み込み中…">':'<p>'+esc(r.body)+'</p>')+'<div class="tools"><button class="b ghost sm" data-id="'+r.id+'" data-a="done" data-v="'+(r.done?'0':'1')+'" type="button">'+(r.done?'未読にもどす':'済みにする')+'</button>'+
         (r.kind==='message'?'<button class="b sm" data-id="'+r.id+'" data-a="img" type="button">🖼 画像にする</button>':'')+'<button class="b ng sm" data-id="'+r.id+'" data-a="del" type="button">消す</button></div></div>';
     }).join('');
+    loadDrawings();
   }
   function setInbox(d){inbox=d||[];drawInbox();refreshCount(true)}
   function loadInbox(){say($('inbMsg'),'');call('enu_inbox_admin',{p_action:'list'}).then(setInbox,function(e){$('inbList').innerHTML='<div class="empty">読み込めませんでした</div>';fail(e,$('inbMsg'))})}
